@@ -1,0 +1,91 @@
+number,sentence,word,model_phones,vowel,coda,start_sample,end_sample,rating
+1,"So, what AI tech area are you most curious about right now — like apps, computers, or maybe AI?",AI,ˈAˌI,aɪ,,0,156000,обе
+2,What's the headline you'd put on the landing page for your chat app?,app,ˈæp,æ,p,174000,260400,гласная
+3,Is there anything else you want to ask?,ask,ˈæsk,æ,sk,278400,339000,согласная
+4,What would you like to see?,see,sˈi,i,,357000,399600,чисто
+5,Did you paint the little boat blue?,blue,blˈu,u,,417600,470400,чисто
+6,Would you like to stay?,stay,stˈA,eɪ,,488400,529800,чисто
+7,Is it time to say goodbye?,goodbye,ɡˌʊdbˈI,aɪ,,547800,597000,гласная
+8,Where did everybody go?,go,ɡˌO,oʊ,,615000,661800,обе
+9,And where do you live now?,now,nˈW,aʊ,,679800,721200,согласная
+10,He's the boy.,boy,bˈY,ɔɪ,,739200,774600,чисто
+11,The first sound she made was ah.,ah,ˈɑ,ɑ,,792600,844200,обе
+12,Tell me what you saw.,saw,sˈɔ,ɔ,,862200,902400,чисто
+13,I see my friend Emma.,Emma,ˈɛmə,ə,,920400,967200,гласная
+14,"Hi, I'm Lisa.",Lisa,lˈisə,ə,,985200,1024800,гласная
+15,Who wants another cup of coffee?,coffee,kˈɔfi,i,,1042800,1096800,чисто
+16,The only person at home was you.,you,ju,u,,1114800,1172400,чисто
+17,Where did you put the map?,map,mˈæp,æ,p,1190400,1230000,гласная
+18,Which station is closest to the club?,club,klˈʌb,ʌ,b,1248000,1309200,гласная
+19,Can you show me the chat?,chat,ʧˈæt,æ,t,1327200,1368600,гласная
+20,Can you pass me the bread?,bread,bɹˈɛd,ɛ,d,1386600,1431000,чисто
+21,We can walk back.,back,bˈæk,æ,k,1449000,1489200,неясно
+22,Where did you leave your bag?,bag,bˈæɡ,æ,ɡ,1507200,1549800,гласная
+23,I can carry this stuff.,stuff,stˈʌf,ʌ,f,1567800,1613400,чисто
+24,Show me the street where you live.,live,lˈɪv,ɪ,v,1631400,1682400,чисто
+25,Take the second path.,path,pˈæθ,æ,θ,1700400,1743000,чисто
+26,The baby is starting to teethe.,teethe,tˈið,i,ð,1761000,1815000,чисто
+27,Did you find the bus?,bus,bˈʌs,ʌ,s,1833000,1875600,неясно
+28,This is the size I usually choose.,choose,ʧˈuz,u,z,1893600,1956600,чисто
+29,The recipe calls for fresh fish.,fish,fˈɪʃ,ɪ,ʃ,1974600,2032200,чисто
+30,Can you park in the garage?,garage,ɡəɹˈɑʒ,ɑ,ʒ,2050200,2097600,неясно
+31,Which screen should I touch?,touch,tˈʌʧ,ʌ,tʃ,2115600,2163000,чисто
+32,What did you think of the message?,message,mˈɛsɪʤ,ɪ,dʒ,2181000,2229600,чисто
+33,Can we meet in the same room?,room,ɹˈum,u,m,2247600,2294400,чисто
+34,Which route should we take home from town?,town,tˈWn,aʊ,n,2312400,2371800,чисто
+35,Tell me what you like to sing.,sing,sˈɪŋ,ɪ,ŋ,2389800,2436600,чисто
+36,Which design works well?,well,wˈɛl,ɛ,l,2454600,2499000,согласная
+37,Who left the door ajar?,ajar,əʤˈɑɹ,ɑ,ɹ,2517000,2562000,обе
+38,Save me a seat.,seat,sˈit,i,t,2580000,2617800,чисто
+39,Do you think these shoes fit?,fit,fˈɪt,ɪ,t,2635800,2682600,неясно
+40,We can meet at the gate.,gate,ɡˈAt,eɪ,t,2700600,2742000,чисто
+41,Is the towel still wet?,wet,wˈɛt,ɛ,t,2760000,2806200,"скрежет, место не уточнено"
+42,Who left this red hat?,hat,hˈæt,æ,t,2824200,2869200,гласная
+43,Did you find a parking spot?,spot,spˈɑt,ɑ,t,2887200,2940000,гласная
+44,Tell me what you thought.,thought,θˈɔt,ɔ,t,2958000,2998800,гласная
+45,She wrote me a note.,note,nˈOt,oʊ,t,3016800,3055200,чисто
+46,Did you pack the other boot?,boot,bˈut,u,t,3073200,3120000,чисто
+47,I got some sand on my foot.,foot,fˈʊt,ʊ,t,3138000,3188400,чисто
+48,Which wire should I cut?,cut,kˈʌt,ʌ,t,3206400,3251400,гласная
+49,Can you switch on the light?,light,lˈIt,aɪ,t,3269400,3312000,чисто
+50,That's the road we asked about.,about,əbˈWt,aʊ,t,3330000,3384600,гласная
+51,There's a rip in my shirt.,shirt,ʃˈɜɹt,ɜ,ɹt,3402600,3448200,чисто
+52,I think I missed the point.,point,pˈYnt,ɔɪ,nt,3466200,3511200,чисто
+53,Could you pass me the booklet?,booklet,bˈʊklət,ə,t,3529200,3575400,обе
+54,Which part did you edit?,edit,ˈɛdət,ə,t,3593400,3637200,обе
+55,Can you bring the chair?,chair,ʧˈɛɹ,ɛ,ɹ,3655200,3696600,неясно
+56,What do you hear?,hear,hˈɪɹ,ɪ,ɹ,3714600,3751200,неясно
+57,How far is the nearest store?,store,stˈɔɹ,ɔ,ɹ,3769200,3822000,неясно
+58,Who left the keys in the car?,car,kˈɑɹ,ɑ,ɹ,3840000,3889200,неясно
+59,Take a look in the mirror.,mirror,mˈɪɹəɹ,ə,ɹ,3907200,3949200,неясно
+60,Can you show me the tour?,tour,tˈʊɹ,ʊ,ɹ,3967200,4009200,согласная
+61,Which version do you prefer?,prefer,pɹifˈɜɹ,ɜ,ɹ,4027200,4077000,неясно
+62,Press the green button.,button,bˈʌtn,ʌ,tn,4095000,4138200,чисто
+63,We can set it on the table.,table,tˈAbᵊl,ᵊ,l,4156200,4204200,чисто
+64,What time does the store open?,open,ˈOpᵊn,ᵊ,n,4222200,4274400,чисто
+65,Who sent you the roses?,roses,ɹˈOzᵻz,ᵻ,z,4292400,4335600,чисто
+66,I left the tickets on your desk.,desk,dˈɛsk,ɛ,sk,4353600,4407000,чисто
+67,Tell me which one you liked best.,best,bˈɛst,ɛ,st,4425000,4479000,чисто
+68,Which screen should I open next?,next,nˈɛkst,ɛ,kst,4497000,4552200,чисто
+69,Can you read the small print?,print,pɹˈɪnt,ɪ,nt,4570200,4614600,чисто
+70,Which version should I send?,send,sˈɛnd,ɛ,nd,4632600,4680600,чисто
+71,She waved with her left hand.,hand,hˈænd,æ,nd,4698600,4749600,чисто
+72,The short break really helped.,helped,hˈɛlpt,ɛ,lpt,4767600,4818000,чисто
+73,What would you say if they asked?,asked,ˈæskt,æ,skt,4836000,4885200,неясно
+74,Can you read the words in the text?,text,tˈɛkst,ɛ,kst,4903200,4956600,чисто
+75,How should we split the costs?,costs,kˈɔsts,ɔ,sts,4974600,5023200,гласная
+76,There's a white stripe on both masks.,masks,mˈæsks,æ,sks,5041200,5100600,чисто
+77,What changed over the last six months?,months,mˈʌnθs,ʌ,nθs,5118600,5179800,чисто
+78,Can you check the lengths?,lengths,lˈɛŋθs,ɛ,ŋθs,5197800,5240400,чисто
+79,I packed both gifts.,gifts,ɡˈɪfts,ɪ,fts,5258400,5304000,неясно
+80,Who turned off the lights?,lights,lˈIts,aɪ,ts,5322000,5365800,чисто
+81,Can you open the box?,box,bˈɑks,ɑ,ks,5383800,5426400,гласная
+82,Can I leave this check at the bank?,bank,bˈæŋk,æ,ŋk,5444400,5496600,чисто
+83,She put the files on the top shelf.,shelf,ʃˈɛlf,ɛ,lf,5514600,5571000,чисто
+84,Which parts of the design have you changed?,changed,ʧˈAnʤd,eɪ,ndʒd,5589000,5652000,чисто
+85,What do you think it means?,means,mˈinz,i,nz,5670000,5713800,чисто
+86,Who else have you thanked?,thanked,θˈæŋkt,æ,ŋkt,5731800,5774400,чисто
+87,Which screen should come first?,first,fˈɜɹst,ɜ,ɹst,5792400,5844000,чисто
+88,Can you tell me what worked?,worked,wˈɜɹkt,ɜ,ɹkt,5862000,5905200,неясно
+89,I have the words but I need the prompts.,prompts,pɹˈɑmpts,ɑ,mpts,5923200,5989800,чисто
+90,What do you usually do on weekends?,weekends,wˈikˌɛndz,ɛ,ndz,6007800,6063000,чисто

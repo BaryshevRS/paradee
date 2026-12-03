@@ -1,0 +1,45 @@
+# PYTHONPATH=. .venv/bin/python training/experiments/af_heart_paragraph/audition.py --config training/experiments/af_heart_paragraph/app-50.toml
+[engine]
+model_dir = "training/hf/paradee-1.3"
+checkpoint = "paradee_int8.onnx"
+
+[speech]
+text = "What's the headline you'd put on the landing page for your chat app?"
+phonemes = ""
+target_phonemes = "ˈæp"
+occurrence = -1
+punctuation_blend = {}
+
+[parameters]
+voice = "af_heart"
+seed = 42
+speed = 1.0
+pronunciation = ""
+word_gain_db = 0.0
+
+# Дубли 01–48. [] оставляет прогноз модели. [0,150,0] задаёт 150 мс токену /æ/.
+[grid]
+token_durations_ms = [[], [0, 150, 0]]
+n_bias = [0.0, 1.5]
+pitch_semitones = [0.0, 3.0]
+harmonic_tilt_db_octave = [0.0, -3.0]
+short_noise_db = [0.0, -6.0, 6.0]
+
+# Дубль 49 — исходный перенос №88 на app.
+[[extra_takes]]
+n_bias = 1.5
+voiced_tail_ms = 70.0
+noise_gain_db = -9.0
+
+# Дубль 50 — ранее отклонённый headline-chat-app-vowel-only.wav.
+[[extra_takes]]
+n_bias = 1.5
+pitch_floor_hz = 145.0
+noise_gain_db = -9.0
+end_offset_ms = -350.0000953674314
+
+[album]
+output = "training/out/af_heart-compact/wavs/headline-chat-app-50.wav"
+gap_ms = 750
+master_gain_db = 0.0
+peak_ceiling_dbfs = -1.0

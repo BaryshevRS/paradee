@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Paradee · окончания английских слов</title>
+<style>
+*{box-sizing:border-box}body{max-width:76rem;margin:auto;padding:1rem;font:16px/1.45 system-ui,sans-serif;color:#172734;background:#fff}
+h1{font-size:1.55rem;margin:.5rem 0}p{margin:.4rem 0}.controls{position:sticky;top:0;background:#fff;border-bottom:1px solid #bbb;padding:.45rem 0;z-index:1}
+audio{width:min(100%,43rem);display:block}.toolbar{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;margin:.4rem 0}
+input,select,button,textarea{font:inherit}button{cursor:pointer}input[type=search]{max-width:100%;width:17rem}output{color:#164562}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:.4rem;border-bottom:1px solid #d5dadf}td:nth-child(1){white-space:nowrap}td:nth-child(2){min-width:13rem}
+.group th{background:#e8eff3}tr.active{background:#fff0c8}.wrap{overflow-x:auto}small{display:block;color:#546472}textarea{width:100%}
+</style>
+<h1>Paradee · окончания английских слов</h1>
+<p id="intro"></p>
+<div class="controls"><audio controls preload="metadata" src="__WAV__"></audio>
+<div class="toolbar"><label><input id="stop" type="checkbox" checked> Остановиться после выбранной фразы</label><output id="current"></output></div>
+<div class="toolbar"><select id="scope" aria-label="Набор"><option value="all">Все предложения</option><option value="marked">Мои отметки</option></select>
+<input type="search" id="search" aria-label="Найти номер, слово или фонему" placeholder="Номер, слово или фонема"><button id="copy">Скопировать отметки</button><output id="status"></output></div>
+<textarea id="fallback" hidden readonly aria-label="Отметки для копирования"></textarea></div>
+<p>Номер запускает фразу. «К слову» перематывает примерно за 0,7 с до последнего слова. В таблице приведено произношение, которое получил синтезатор.</p>
+<div class="wrap"><table><thead><tr><th>Дубль</th><th>Предложение</th><th>Последнее слово</th><th>Окончание</th><th>Скрежет</th></tr></thead><tbody></tbody></table></div>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+const {rows,rate}=JSON.parse(document.querySelector('#data').textContent);
+const $=s=>document.querySelector(s), audio=$('audio'), body=$('tbody'), scope=$('#scope'), search=$('#search');
+const marksKey='paradee-af-heart-endings-v1-'+rows.length;
+let marks={};try{marks=JSON.parse(localStorage.getItem(marksKey)||'{}')}catch{}
+const labels=['','гласная','согласная','обе','неясно','чисто'];
+let chosen=null,playing=null,pending=null;
+const clock=s=> Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+$('#intro').textContent=rows.length+' предложений. Американский af_heart, Paradee 1.3, скорость 1,0.';
+function node(tag,text){const e=document.createElement(tag);e.textContent=text;return e}
+function draw(){
+ const frag=document.createDocumentFragment(),q=search.value.toLowerCase().trim();let group='',count=0;
+ for(const r of rows){
+  if(scope.value==='marked'&&!marks[r.number])continue;
+  if(q&&!( /^\d+$/.test(q)? r.number===Number(q):(r.word+' '+r.ipa+' '+r.vowel+r.coda).toLowerCase().includes(q)))continue;
+  if(group!==r.group){group=r.group;const line=node('tr','');line.className='group';const head=node('th',group);head.colSpan=5;line.append(head);frag.append(line)}
+  const tr=node('tr','');tr.id='n'+r.number;if(playing===r.number)tr.className='active';
+  const play=node('td',''),button=node('button','№'+r.number);button.dataset.from='start';play.append(button,node('small',clock(r.start/rate)));
+  const target=node('td',''),near=node('button','К слову');near.dataset.from='near';target.append(node('b',r.word),node('small','/'+r.ipa+'/'),near);
+  const rating=node('td',''),select=node('select','');select.setAttribute('aria-label','Отметка №'+r.number);
+  for(const label of labels){const opt=node('option',label||'—');opt.value=label;select.append(opt)}select.value=marks[r.number]||'';rating.append(select);
+  tr.append(play,node('td',r.sentence),target,node('td','/'+r.vowel+r.coda+'/'),rating);frag.append(tr);count++;
+ }
+ body.replaceChildren(frag);if(!count){const tr=node('tr','');const td=node('td','Нет совпадений');td.colSpan=5;tr.append(td);body.append(tr)}
+}
+function tick(){
+ const t=audio.currentTime*rate;
+ if(chosen&&$('#stop').checked&&t>=chosen.end){chosen=null;audio.pause()}
+ let lo=0,hi=rows.length;while(lo<hi){const m=(lo+hi)>>1;if(rows[m].start<=t)lo=m+1;else hi=m}
+ const r=rows[lo-1],num=r&&t<r.end?r.number:null;
+ if(playing!==num){document.getElementById('n'+playing)?.classList.remove('active');document.getElementById('n'+num)?.classList.add('active');$('#current').textContent=num?'№'+num+' · '+r.word:'';playing=num}
+}
+function play(r,k){if(audio.readyState===0){pending=[r,k];audio.load();return}chosen=r;audio.currentTime=r[k]/rate;audio.play().catch(e=>$('#status').textContent=e.message);tick()}
+audio.onloadedmetadata=()=>{if(pending){const x=pending;pending=null;play(...x)}};
+audio.ontimeupdate=tick;
+body.onclick=e=>{const b=e.target.closest('button[data-from]');if(b)play(rows[Number(b.closest('tr').id.slice(1))-1],b.dataset.from)};
+body.onchange=e=>{const s=e.target.closest('select');if(!s)return;const id=s.closest('tr').id.slice(1);
+ if(s.value)marks[id]=s.value;else delete marks[id];try{localStorage.setItem(marksKey,JSON.stringify(marks))}catch{}
+ $('#status').textContent='Отмечено: '+Object.keys(marks).length;if(scope.value==='marked')draw()};
+scope.onchange=draw;search.oninput=draw;
+$('#copy').onclick=async()=>{const text=labels.slice(1).map(l=>[l,rows.filter(r=>marks[r.number]===l).map(r=>r.number)]).filter(x=>x[1].length).map(([l,nums])=>l+': '+nums.join(', ')).join('\n');
+ if(!text){$('#status').textContent='Пока нет отметок';return}
+ try{await navigator.clipboard.writeText(text);$('#status').textContent='Отметки скопированы'}catch{const box=$('#fallback');box.hidden=false;box.value=text;box.select();$('#status').textContent='Скопируйте выделенный текст'}};
+draw();
+</script></html>

@@ -62,8 +62,8 @@ def session(model):
     return ort.InferenceSession(model.SerializeToString(), options, providers=["CPUExecutionProvider"])
 
 
-def predictor(model):
-    front = utils.Extractor(model).extract_model(["input_ids", "speed", "voice", "blend"], ACOUSTICS + [DURATION])
+def predictor(model, outputs=ACOUSTICS):
+    front = utils.Extractor(model).extract_model(["input_ids", "speed", "voice", "blend"], [*outputs, DURATION])
     index, duration_node = next((i, n) for i, n in enumerate(front.graph.node) if DURATION in n.output)
     duration_node.output[0] = "predicted_duration"
     front.graph.node.insert(index + 1, helper.make_node(
