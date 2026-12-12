@@ -58,7 +58,8 @@ def corpus(speech):
 def make():
     model = TRAINING / "hf/paradee-1.3"
     ort.set_seed(42)
-    speech = Paradee(version="1.3", model_path=str(model/"paradee_int8.onnx"), config_path=str(model/"config.json"))
+    speech = Paradee(version="1.3", smooth_releases=False,
+                     model_path=str(model/"paradee_int8.onnx"), config_path=str(model/"config.json"))
     rows = corpus(speech)
     gap = round(.75 * SAMPLE_RATE)
     OUT.parent.mkdir(parents=True, exist_ok=True)

@@ -100,7 +100,8 @@ class ContextualSpeech:
         self.vocab = config["vocab"]
         self.use_reference_ai = reference_ai
         self.ai_control = None
-        self.speech = Paradee(version="1.3", model_path=str(model_path), config_path=str(config_path))
+        self.speech = Paradee(version="1.3", smooth_releases=False,
+                              model_path=str(model_path), config_path=str(config_path))
         model = prosody_graph(model_path, self.vocab)
         self.predict = predictor(model)
         extractor = utils.Extractor(model)

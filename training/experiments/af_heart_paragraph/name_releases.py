@@ -77,7 +77,8 @@ def main():
     original_outputs = {v.name for v in model.graph.output}
     model.graph.output.extend(info[n] for n in taps if n not in original_outputs)
     ort.set_seed(42)
-    speech = Paradee(version="1.3",model_path=str(path),config_path=str(MODEL_DIR/"config.json"))
+    speech = Paradee(version="1.3", smooth_releases=False,
+                     model_path=str(path),config_path=str(MODEL_DIR/"config.json"))
     ort.set_seed(42)
     trace = session(model)
     cut = utils.Extractor(model).extract_model

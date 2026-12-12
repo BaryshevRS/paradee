@@ -178,7 +178,8 @@ def main():
     config = json.loads(config_path.read_text())
     assert config["version"] == "1.3" and config["voices"][0] == "af_heart"
     path = MODEL_DIR / "paradee_int8.onnx"
-    speech = Paradee(version="1.3", model_path=str(path), config_path=str(config_path))
+    speech = Paradee(version="1.3", smooth_releases=False,
+                     model_path=str(path), config_path=str(config_path))
     feed = input_feed(speech.phonemize(TEXT), config["vocab"], soften=False)
     model = prosody_graph(path, config["vocab"])
     noise, = [node.output[0] for node in model.graph.node if node.op_type == "RandomNormalLike"]

@@ -1,7 +1,9 @@
 """Text -> phonemes (misaki for English, Paradee's own G2P for Hindi, French and Spanish and for the English words
 misaki has no entry for) -> token ids -> one ONNX graph -> 24 kHz audio."""
-import json, re, unicodedata
+import hashlib, json, re, unicodedata
 from dataclasses import dataclass
+from functools import cached_property
+from pathlib import Path
 import numpy as np
 import onnxruntime as ort
 from huggingface_hub import hf_hub_download
@@ -19,6 +21,9 @@ LANGUAGES = {"a": "en-us", "b": "en-gb", "h": "hi", "f": "fr-fr", "e": "es"}
 G2PS = ("paradee", "espeak")
 SAMPLE_RATE = 24000
 MAX_PHONEMES = 510   # the text side has 512 positions, two of which are the pad tokens at each end
+# Only patch the tested release automatically. Custom and prefiltered ONNX
+# files passed by an application must keep their own graph.
+INT8_13_SHA256 = "f68ed87562d040693dd0dd34e99c11b35ca24294e2149b840503bd1f25a2199f"
 # Inside every released graph (1.0, 1.1, 1.2): each token's length in frames of 600 samples, rounded. The frames
 # add up to the waveform's length exactly. It is not a graph output; the loader adds it as one (_with_output).
 DURATIONS = "/Clip_output_0"
@@ -177,13 +182,23 @@ class Paradee:
     voices), "1.1" or "1.0" (af_heart only; 1.0 has the slower decoder).
     quantized: use the 8.5 MB int8 file (default) instead of the 35 MB fp32 one. They sound the same.
     model_path / config_path: local files instead of downloading from the Hugging Face Hub.
+    smooth_releases: by default smooth releases for stock 1.3 INT8, af_heart, speed 1.0.
+    False disables smoothing. True explicitly requires the supported voice, speed and model.
+    repair_pauses: resynthesize releases before acoustic pauses (1.3 INT8, af_heart, speed 1.0).
     threads: CPU threads for onnxruntime. One thread already runs about 60x faster than real time.
     g2p: "paradee" (default) turns text into phonemes with Paradee's own small G2P model (paradee/g2p.py), which
     gives eSpeak NG's phonemes without eSpeak. "espeak" uses eSpeak NG itself, as Kokoro does; it is GPL-3.0 and
     needs `pip install paradee[espeak]`.
     """
 
-    def __init__(self, version="1.3", quantized=True, model_path=None, config_path=None, threads=1, g2p="paradee"):
+    def __init__(self, version="1.3", quantized=True, model_path=None, config_path=None, threads=1, g2p="paradee",
+                 repair_pauses=False, smooth_releases=None):
+        if repair_pauses and smooth_releases:
+            raise ValueError("Select either smooth_releases or repair_pauses")
+        if (repair_pauses or smooth_releases) and (version != "1.3" or not quantized):
+            raise ValueError("Release processing requires Paradee 1.3 INT8")
+        self._require_processing = repair_pauses or bool(smooth_releases)
+        self._repair = None
         if version not in REPOS:
             raise ValueError(f"unknown version {version!r}; choose one of {', '.join(REPOS)}")
         if g2p not in G2PS:
@@ -194,14 +209,35 @@ class Paradee:
         name = "onnx/paradee_int8.onnx" if quantized else "onnx/paradee.onnx"
         model_path = model_path or hf_hub_download(repo, name, revision=revision)
         config_path = config_path or hf_hub_download(repo, "config.json", revision=revision)
-        self.vocab = json.load(open(config_path, encoding="utf-8"))["vocab"]
-        so = ort.SessionOptions()
-        so.intra_op_num_threads = threads
-        so.inter_op_num_threads = 1
-        with open(model_path, "rb") as f:
-            model = _with_output(f.read(), DURATIONS)
-        self.session = ort.InferenceSession(model, so, providers=["CPUExecutionProvider"])
+        with open(config_path, encoding="utf-8") as config:
+            self.vocab = json.load(config)["vocab"]
+        self._options = ort.SessionOptions()
+        self._options.intra_op_num_threads = threads
+        self._options.inter_op_num_threads = 1
+        model = Path(model_path).read_bytes()
+        self._auto_smooth = (smooth_releases is None and not repair_pauses
+                             and version == "1.3" and quantized
+                             and hashlib.sha256(model).hexdigest() == INT8_13_SHA256)
+        if self._auto_smooth:
+            self._stock_path = Path(model_path).absolute()
+        if self._auto_smooth or smooth_releases:
+            from ._smoothing import smooth_releases as insert_filter
+            model = insert_filter(model)
+        model = _with_output(model, DURATIONS)
+        if repair_pauses:
+            from ._pauses import PauseRepair
+            self._repair = PauseRepair(model_path, self.vocab)
+            # Expose the original excitation without running shape inference on
+            # the stock graph, which changes rounding outside the repair windows.
+            model = _with_output(model, self._repair.noise)
+        self.session = ort.InferenceSession(model, self._options, providers=["CPUExecutionProvider"])
         self._g2p, self._own = {}, None
+
+    @cached_property
+    def _stock_session(self):
+        """Load the original graph only if an automatic instance switches voice or speed."""
+        model = _with_output(self._stock_path.read_bytes(), DURATIONS)
+        return ort.InferenceSession(model, self._options, providers=["CPUExecutionProvider"])
 
     def g2p(self, voice="af_heart"):
         """The G2P for the voice's language (its first letter): misaki's American or British English for a and b,
@@ -244,6 +280,8 @@ class Paradee:
         return phonemes
 
     def check_voice(self, voice):
+        if self._require_processing and voice != "af_heart":
+            raise ValueError("Release processing requires voice='af_heart'")
         if voice not in self.voices:
             raise ValueError(f"Paradee {self.version} has no voice {voice!r}; its voices are {', '.join(self.voices)}")
 
@@ -253,11 +291,19 @@ class Paradee:
     def _run(self, phonemes, speed, voice):
         """(waveform, frames of every token id), for one run of the model."""
         self.check_voice(voice)
+        if self._require_processing and speed != 1.0:
+            raise ValueError("Release processing requires speed=1.0")
+        if self._repair:
+            audio, durations, _, _ = self._repair.run(self.session, phonemes)
+            return audio, durations
         ids = [0] + [self.vocab[c] for c in phonemes if c in self.vocab][:MAX_PHONEMES] + [0]
         feed = {"input_ids": np.array([ids], dtype=np.int64), "speed": np.array([speed], dtype=np.float32)}
         if len(self.voices) > 1:
             feed["voice"] = np.array([self.voices.index(voice)], dtype=np.int64)
-        waveform, durations = self.session.run(None, feed)
+        session = self.session
+        if self._auto_smooth and (voice != "af_heart" or speed != 1.0):
+            session = self._stock_session
+        waveform, durations = session.run(None, feed)
         return waveform[0], np.rint(durations.reshape(-1)).astype(np.int64)
 
     def __call__(self, text, speed=1.0, voice="af_heart"):

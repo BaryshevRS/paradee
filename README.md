@@ -63,6 +63,29 @@ through Paradee's own small G2P model, described in [Phonemes without eSpeak](#p
 previous release with the four English voices, and `Paradee(version="1.1")` and
 `Paradee(version="1.0")` load the earlier ones, which have `af_heart` only.
 
+### Smoother releases before pauses
+
+This checkout smooths releases by default for the original Paradee 1.3 INT8
+model with `af_heart` at speed 1.0. The filter suppresses 40 Hz pulsation before
+the vocoder and stays active through a fading vowel for up to 125 ms after pitch
+drops. Each chunk takes one ONNX call and retains the full waveform and pauses.
+Other voices and speeds use the original graph. The model file stays unchanged.
+
+```bash
+pip install -e .
+python -m paradee "And where do you live now?" -o now.wav
+python -m paradee "And where do you live now?" --no-smooth-releases -o stock.wav
+```
+
+In Python, `Paradee()` selects the graph per call, including `with_timestamps`
+and `generate_from_phonemes`. Use `Paradee(smooth_releases=False)` for the
+original model. Explicit `--smooth-releases` or `smooth_releases=True` requires
+the supported settings. The separate `--repair-pauses` mode
+(`Paradee(repair_pauses=True)`) replaces automatic smoothing with extra
+decoder passes. For offline use add `--model-dir training/hf/paradee-1.3`.
+See [LOCAL_INTEGRATION.md](LOCAL_INTEGRATION.md) for local setup and ONNX export,
+and [PROBLEM.md](PROBLEM.md) for listening results.
+
 ## What changed in 1.3
 
 The model is the same size and shape as 1.2. The table of voice vectors in each half has eight rows

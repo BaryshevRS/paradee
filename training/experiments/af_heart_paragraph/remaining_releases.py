@@ -23,7 +23,8 @@ class Trace:
     def __init__(self):
         path = MODEL_DIR/"paradee_int8.onnx"
         ort.set_seed(42)
-        self.speech = Paradee(version="1.3",model_path=str(path),config_path=str(MODEL_DIR/"config.json"))
+        self.speech = Paradee(version="1.3", smooth_releases=False,
+                              model_path=str(path),config_path=str(MODEL_DIR/"config.json"))
         self.model = shape_inference.infer_shapes(onnx.load(path))
         self.noise = next(n.output[0] for n in self.model.graph.node if n.op_type=="RandomNormalLike")
         self.outputs = ["waveform",DURATION,*ACOUSTICS,self.noise,PHASE,BURST,ASR,N,STYLE]

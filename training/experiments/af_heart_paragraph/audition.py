@@ -155,7 +155,8 @@ class Renderer:
         if config["version"] != "1.3":
             raise ValueError("this audition requires Paradee 1.3")
         self.vocab, self.voices = config["vocab"], config["voices"]
-        self.speech = Paradee(version="1.3", model_path=str(path), config_path=str(config_path))
+        self.speech = Paradee(version="1.3", smooth_releases=False,
+                              model_path=str(path), config_path=str(config_path))
         self.text = cfg["speech"]
         model = prosody_graph(path, self.vocab)
         cut = utils.Extractor(model).extract_model

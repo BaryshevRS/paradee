@@ -8,6 +8,7 @@ authors = [{ name = "Sahil Mahendrakar" }]
 requires-python = ">=3.10"
 dependencies = [
     "numpy",
+    "onnx>=1.17",
     "onnxruntime>=1.17",
     "huggingface-hub>=0.23",
     # misaki[en] without spacy-curated-transformers, which pulls in PyTorch and is only needed for misaki's transformer mode
