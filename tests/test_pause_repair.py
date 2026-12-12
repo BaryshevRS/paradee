@@ -57,7 +57,7 @@ class WindowTest(unittest.TestCase):
 
 @unittest.skipUnless(MODEL.is_file() and CONFIG.is_file(), "Local Paradee 1.3 INT8 weights required")
 class PauseRepairTest(unittest.TestCase):
-    def test_default_matches_accepted_inline_v2_in_one_pass(self):
+    def test_default_matches_accepted_says_c_in_one_pass(self):
         from unittest.mock import patch
         from paradee._smoothing import REFERENCE_SEED
 
@@ -78,7 +78,7 @@ class PauseRepairTest(unittest.TestCase):
             np.testing.assert_array_equal(audio, outputs[0][0][0])
         np.testing.assert_array_equal(timing, frames)
         self.assertEqual(wav_sha256(audio),
-                         "bc893ed0d3037a18fabd9ac14fac50e4760528a0254c233b5ee42fed654b6071")
+                         "3c325863b8a546c8014eeb1dadc8bd7d29d41276e4dc0f0ccc5bb26d2ec52ef6")
         self.assertEqual(audio.shape, original.shape)
         self.assertTrue(np.all(np.isfinite(audio)))
         # Matching excitation lets us check the unaffected parts exactly.
@@ -100,6 +100,24 @@ class PauseRepairTest(unittest.TestCase):
         # Keep the audible decay within 3 dB of the original power.
         ratio = np.mean(audio[tail] ** 2) / np.mean(original[tail] ** 2)
         self.assertLess(abs(10 * np.log10(ratio)), 3.0)
+
+    def test_only_the_two_says_change_from_inline_v2(self):
+        from paradee._smoothing import REFERENCE_SEED
+
+        with wave.open(str(TRAINING / "out/pause-check/inline-v2.wav"), "rb") as wav:
+            previous = np.frombuffer(wav.readframes(wav.getnframes()), dtype="<i2")
+        ort.set_seed(REFERENCE_SEED)
+        tts = Paradee(model_path=MODEL, config_path=CONFIG)
+        text = json.loads(PARAGRAPH.read_text(encoding="utf-8"))["text"]
+        current = pcm16(tts(text))
+        self.assertEqual(current.shape, previous.shape)
+        changed = current != previous
+        allowed = np.zeros_like(changed)
+        for start, end in [(3.9, 4.4), (7.35, 7.825)]:
+            word = slice(round(start * SAMPLE_RATE), round(end * SAMPLE_RATE))
+            self.assertTrue(changed[word].any())
+            allowed[word] = True
+        self.assertFalse(changed[~allowed].any())
 
     def test_default_selects_the_graph_per_request(self):
         phones = "sˈA ɪt bˈæk tə mˌi, ðˈɛn sˈA ɡˌʊdbˈI."

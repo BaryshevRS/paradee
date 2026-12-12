@@ -68,7 +68,10 @@ previous release with the four English voices, and `Paradee(version="1.1")` and
 This checkout smooths releases by default for the original Paradee 1.3 INT8
 model with `af_heart` at speed 1.0. The filter suppresses 40 Hz pulsation before
 the vocoder and stays active through a fading vowel for up to 125 ms after pitch
-drops. Each chunk takes one ONNX call and retains the full waveform and pauses.
+drops. When pitch drops just before a fricative, as in "says", the graph
+can also extend smoothing through the transition and reduce 80 Hz modulation
+on the preceding vowel. Each chunk takes one ONNX call and retains the full
+waveform and pauses.
 Other voices and speeds use the original graph. The model file stays unchanged.
 
 ```bash

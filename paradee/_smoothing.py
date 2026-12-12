@@ -1,4 +1,4 @@
-"""Insert a release filter before the vocoder in Paradee 1.3 INT8."""
+"""Insert a release filter in the decoder of Paradee 1.3 INT8."""
 import numpy as np
 from onnx import helper, load_model_from_string, numpy_helper
 
@@ -6,31 +6,52 @@ FEATURES = "/decode.3/Mul_output_0"
 PITCH = "/Squeeze_output_0"
 LEVEL = "/Squeeze_1_output_0"
 
-# ORT 1.32 seeds RandomNormalLike with global seed + node index. In the
-# listening reference this node is 24 places earlier in the graph.
-REFERENCE_SEED = 42 - 24
+FILTER_RE = "/head/Mul_30_output_0"
+FILTER_IM = "/head/Mul_33_output_0"
+
+# ORT 1.32 seeds RandomNormalLike with global seed + node index. Offset
+# the 24 release and 8 transition nodes inserted before the noise source.
+REFERENCE_SEED = 42 - 24 - 8
 
 
-def smooth_releases(model_bytes):
-    """Build one graph. Predict pauses from N since audio does not exist here yet."""
-    model = load_model_from_string(model_bytes)
-    graph = model.graph
-    index = next((i for i, n in enumerate(graph.node) if n.name == "/head/inp/Conv"), None)
-    if index is None or graph.node[index].input[0] != FEATURES:
-        raise ValueError("Expected the original Paradee 1.3 INT8 vocoder input")
+class _Stage:
+    """Collect ONNX nodes before redirecting the original consumers."""
 
-    nodes = []
+    def __init__(self, graph, prefix):
+        self.graph = graph
+        self.prefix = prefix
+        self.nodes = []
 
-    def const(name, data, dtype=np.float32):
-        key = "release/" + name
-        graph.initializer.append(numpy_helper.from_array(np.asarray(data, dtype=dtype), key))
+    def const(self, name, data, dtype=np.float32):
+        key = self.prefix + name
+        self.graph.initializer.append(numpy_helper.from_array(np.asarray(data, dtype=dtype), key))
         return key
 
-    def op(name, kind, *args, **attrs):
-        key = "release/" + name
-        nodes.append(helper.make_node(kind, list(args), [key], name=key, **attrs))
+    def op(self, name, kind, *args, **attrs):
+        key = self.prefix + name
+        self.nodes.append(helper.make_node(kind, list(args), [key], name=key, **attrs))
         return key
 
+    def pool(self, name, x, left, right, kind="MaxPool"):
+        return self.op(name, kind, x, kernel_shape=[left + right + 1], pads=[left, right])
+
+    def insert_before(self, name, replacements):
+        nodes = self.graph.node
+        index = next((i for i, node in enumerate(nodes) if node.name == name), None)
+        if index is None or replacements.keys().isdisjoint(nodes[index].input):
+            raise ValueError(f"Expected the original Paradee 1.3 INT8 input at {name}")
+        for node in nodes[index:]:
+            for i, key in enumerate(node.input):
+                if key in replacements:
+                    node.input[i] = replacements[key]
+        for offset, node in enumerate(self.nodes):
+            nodes.insert(index + offset, node)
+
+
+def _smooth_fades(graph):
+    """Predict pauses from N since audio does not exist here yet."""
+    stage = _Stage(graph, "release/")
+    const, op = stage.const, stage.op
     axis = const("channel", [1], np.int64)
     zero, one = const("zero", 0.), const("one", 1.)
     # N is the model's loudness prediction, not a dB scale. Min over upcoming
@@ -65,7 +86,72 @@ def smooth_releases(model_bytes):
     smooth = op("smooth", "Conv", padded, const("kernel", weights), group=128)
     delta = op("delta", "Sub", smooth, FEATURES)
     result = op("features", "Add", FEATURES, op("change", "Mul", mix, delta))
-    graph.node[index].input[0] = result
-    for offset, node in enumerate(nodes):
-        graph.node.insert(index + offset, node)
+    stage.insert_before("/head/inp/Conv", {FEATURES: result})
+
+
+def _extend_transitions(graph):
+    """Keep the filter active between a pitch drop and a consonant onset."""
+    stage = _Stage(graph, "transition/")
+    const, op, pool = stage.const, stage.op, stage.pool
+    # The 80 fps graph already supplies 10 * diff(N) and the original mask.
+    # Bridge up to 75 ms of level or falling N only if another onset follows.
+    mix, slope = "release/mix", "release/slope"
+    last = pool("last", mix, 6, 0)
+    still = op("still", "Sub", const("margin", 1.25), pool("slope", slope, 6, 1))
+    rise = op("rise", "Sub", pool("next", slope, 0, 7), const("onset", 2.))
+    audible = op("audible", "Sub", "release/level", const("floor", 2.5))
+    extension = op("extension", "Min", last, still, rise, audible, "release/near")
+    extended = op("mix", "Max", mix, extension)
+    stage.insert_before("release/change", {mix: extended})
+
+
+def _smooth_harmonics(graph):
+    stage = _Stage(graph, "transition/")
+    const, op, pool = stage.const, stage.op, stage.pool
+    mix, extended = "release/mix", "transition/mix"
+    # Only change the preceding vowel where the first correction engaged.
+    # Each acoustic frame maps to two STFT frames plus one final boundary.
+    extra = op("extra", "Sub", extended, mix)
+    upcoming = pool("upcoming", op("twice", "Add", extra, extra), 0, 10)
+    active = op("active", "Min", mix, upcoming)
+    tiled = op("tiled", "ConvTranspose", active, const("repeat", [[[1., 1.]]]),
+               strides=[2], output_padding=[1])
+    weight = pool("weight", tiled, 3, 3, "AveragePool")
+
+    # Cancel 80 Hz alternation at 160 fps using [1, 2, 1] / 4.
+    # Treat both components of the complex harmonic response together.
+    components = {"real": FILTER_RE, "imag": FILTER_IM}
+    smooth, residual = {}, {}
+    for part, src in components.items():
+        previous = pool(part + "_previous", src, 1, 0, "AveragePool")
+        mid = pool(part + "_mid", previous, 0, 1, "AveragePool")
+        smooth[part] = mid
+        residual[part] = op(part + "_diff", "Sub", src, mid)
+
+    def power(name, pair):
+        squares = [op(name + "_" + k, "Mul", x, x) for k, x in pair.items()]
+        return op(name, "Add", *squares)
+
+    # Simple complex averaging loses about 3 dB on these vowels.
+    # Restore part of the removed energy before inverse STFT, capped at 3x.
+    top = op("top", "Mul", power("residual", residual), const("amount", .2))
+    bottom = op("bottom", "Add", power("mid", smooth), const("eps", 1e-10))
+    ratio = op("ratio", "Div", top, bottom)
+    total = op("total", "Add", "release/one", ratio)
+    gain = op("gain", "Sqrt", op("bound", "Min", const("cap", 9.), total))
+    replacements = {}
+    for part, src in components.items():
+        candidate = op(part + "_new", "Mul", smooth[part], gain)
+        delta = op(part + "_delta", "Sub", candidate, src)
+        change = op(part + "_change", "Mul", delta, weight)
+        replacements[src] = op(part + "_out", "Add", src, change)
+    stage.insert_before("/head/Mul_34", replacements)
+
+
+def smooth_releases(model_bytes):
+    """Build the single-pass filter for the original Paradee 1.3 INT8 graph."""
+    model = load_model_from_string(model_bytes)
+    _smooth_fades(model.graph)
+    _extend_transitions(model.graph)
+    _smooth_harmonics(model.graph)
     return model.SerializeToString()
