@@ -182,7 +182,7 @@ class Paradee:
     voices), "1.1" or "1.0" (af_heart only; 1.0 has the slower decoder).
     quantized: use the 8.5 MB int8 file (default) instead of the 35 MB fp32 one. They sound the same.
     model_path / config_path: local files instead of downloading from the Hugging Face Hub.
-    smooth_releases: by default smooth releases for stock 1.3 INT8, af_heart, speed 1.0.
+    smooth_releases: by default apply D+ for stock 1.3 INT8, af_heart, speed 1.0.
     False disables smoothing. True explicitly requires the supported voice, speed and model.
     repair_pauses: resynthesize releases before acoustic pauses (1.3 INT8, af_heart, speed 1.0).
     threads: CPU threads for onnxruntime. One thread already runs about 60x faster than real time.
@@ -221,8 +221,8 @@ class Paradee:
         if self._auto_smooth:
             self._stock_path = Path(model_path).absolute()
         if self._auto_smooth or smooth_releases:
-            from ._smoothing import smooth_releases as insert_filter
-            model = insert_filter(model)
+            from ._smoothing import build_d_plus
+            model = build_d_plus(model)
         model = _with_output(model, DURATIONS)
         if repair_pauses:
             from ._pauses import PauseRepair

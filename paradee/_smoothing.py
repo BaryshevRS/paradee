@@ -1,6 +1,6 @@
 """Insert a release filter in the decoder of Paradee 1.3 INT8."""
 import numpy as np
-from onnx import helper, load_model_from_string, numpy_helper
+from onnx import TensorProto, helper, load_model_from_string, numpy_helper
 
 FEATURES = "/decode.3/Mul_output_0"
 PITCH = "/Squeeze_output_0"
@@ -12,6 +12,9 @@ FILTER_IM = "/head/Mul_33_output_0"
 # ORT 1.32 seeds RandomNormalLike with global seed + node index. Offset
 # the 24 release and 8 transition nodes inserted before the noise source.
 REFERENCE_SEED = 42 - 24 - 8
+# D+ inserts another 22 nodes before RandomNormalLike.
+D_PLUS_SEED = REFERENCE_SEED - 22
+GAIN = "/head/Exp_1_output_0"
 
 
 class _Stage:
@@ -148,10 +151,102 @@ def _smooth_harmonics(graph):
     stage.insert_before("/head/Mul_34", replacements)
 
 
-def smooth_releases(model_bytes):
-    """Build the single-pass filter for the original Paradee 1.3 INT8 graph."""
+def _base_graph(model_bytes):
     model = load_model_from_string(model_bytes)
     _smooth_fades(model.graph)
     _extend_transitions(model.graph)
     _smooth_harmonics(model.graph)
+    return model
+
+
+def smooth_releases(model_bytes):
+    """Historical C baseline used in the listening experiments."""
+    return _base_graph(model_bytes).SerializeToString()
+
+
+def source_norm(a):
+    """Scale each harmonic STFT frame by the power of the sine bank."""
+    op = a.op
+    # When pitch drops the oscillator can linger on a single pulse. Bound
+    # the source power over the same squared Hann window used by the STFT.
+    # The full bank of 64 unit sinusoids at amplitude 0.1 has mean power 0.32.
+    # This never boosts a quiet source and leaves the original voice gate intact.
+    window = next(numpy_helper.to_array(t) for t in a.graph.initializer
+                  if t.name == "head.st.fwd_gen_w")
+    hann2 = window.astype(float).reshape(1, 1, 600) ** 2
+    src = "/head/Pad_output_0"
+    energy = op("energy", "Conv", op("square", "Mul", src, src),
+                a.const("window", hann2 / hann2.sum()), strides=[150])
+    nominal = a.const("nominal", 64 * .1 ** 2 / 2)
+    return op("norm", "Sqrt", op("scale", "Div", nominal, op("peak", "Max", nominal, energy)))
+
+
+def _bound_source(graph):
+    stage = _Stage(graph, "source/")
+    scale = source_norm(stage)
+    # These are the real and imaginary STFT components of the sine bank.
+    # All new nodes follow RandomNormalLike, keeping the seed and take of C.
+    re, im = "/head/Slice_5_output_0", "/head/Slice_6_output_0"
+    stage.insert_before("/head/Mul_34", {re: stage.op("real", "Mul", re, scale),
+                                         im: stage.op("imag", "Mul", im, scale)})
+
+
+def _steady_fall(graph):
+    """Steady the final periods only when pitch collapses on an audible decay."""
+    a = _Stage(graph, "fall/")
+    op, c, pool = a.op, a.const, a.pool
+    pitch = "release/pitch"
+    # Changes in oscillator phase accumulate. Only allow them after the
+    # last voiced onset, with no later voiced frames to inherit the change.
+    voiced = op("voiced", "Greater", pitch, c("voicing", 10.))
+    count = op("count", "Cast", voiced, to=TensorProto.FLOAT)
+    left = op("remaining", "CumSum", count, c("axis", 2, np.int64), reverse=1)
+    final = op("final", "And", voiced, op("last", "Equal", left, "release/one"))
+    # Require a drop of more than 60 Hz within 37.5 ms, ending below 65 Hz.
+    drop = op("drop", "Sub", pool("peak", pitch, 3, 0), pitch)
+    low = op("low", "Sub", c("fmax", 65.), pitch)
+    marker = op("marker", "Min", op("ending", "Cast", final, to=TensorProto.FLOAT),
+                op("falling", "Sub", drop, c("fall", 60.)), low,
+                op("audible", "Sub", "release/level", c("threshold", 2.75)), "release/tail")
+    trigger = op("trigger", "Max", marker, "release/zero")
+
+    # The oscillator interpolates phase between frame centres. Include one
+    # extra phase increment for the last half-frame, preserving the original
+    # voicing gate and harmonic count at /head/Gather_7.
+    ramp = pool("ramp", trigger, 1, 2)
+    recent = pool("past", pitch, 4, 0)
+    floor = op("floor", "Min", c("limit", 110.), op("scaled", "Mul", recent, c("factor", .9)))
+    lift = op("lift", "Max", "release/zero", op("diff", "Sub", floor, pitch))
+    stable = op("stable", "Add", pitch, op("amount", "Mul", ramp, lift))
+    f0 = op("f0", "Squeeze", stable, "release/channel")
+    a.insert_before("/head/Cast", {PITCH: f0})
+    gate = next(n for n in graph.node if n.name == "/head/Gather_7")
+    assert gate.input[0] == f0
+    gate.input[0] = PITCH
+    assert REFERENCE_SEED - len(a.nodes) == D_PLUS_SEED
+
+    # Reuse C's harmonic smoothing before this fall. Keep a separate weight
+    # for noise so the two says transitions stay exactly as they were.
+    b = _Stage(graph, "fall/")
+    vowel = b.op("vowel", "Min", b.pool("recent", trigger, 0, 9), "transition/mix")
+    tiled = b.op("tiled", "ConvTranspose", vowel, "transition/repeat", strides=[2], output_padding=[1])
+    weight = b.pool("weight", tiled, 3, 3, "AveragePool")
+    both = b.op("both", "Max", "transition/weight", weight)
+    b.insert_before("transition/real_change", {"transition/weight": both})
+
+    # The noise gain alternates between neighbouring STFT frames too.
+    # Average the gains before applying them to the unchanged excitation.
+    n = _Stage(graph, "fall/noise/")
+    prev = n.pool("prev", GAIN, 1, 0, "AveragePool")
+    mid = n.pool("mid", prev, 0, 1, "AveragePool")
+    change = n.op("change", "Mul", weight, n.op("diff", "Sub", mid, GAIN))
+    new_gain = n.op("gain", "Add", GAIN, change)
+    n.insert_before("/head/Mul_36", {GAIN: new_gain})
+
+
+def build_d_plus(model_bytes):
+    """Apply D+ in memory to the original Paradee 1.3 INT8 graph."""
+    model = _base_graph(model_bytes)
+    _bound_source(model.graph)
+    _steady_fall(model.graph)
     return model.SerializeToString()

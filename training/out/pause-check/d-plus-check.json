@@ -1,0 +1,306 @@
+{
+  "seed": -12,
+  "sha256": "8ff704f01af4c7928d888f6cc3b2e2ed89974297dc14bdf587bc7512715a259f",
+  "listening": {
+    "C": {
+      "high_frames": 1204,
+      "steady_frames": 562,
+      "harmonic_delta_db": 0.0,
+      "noise_delta_db": 0.0,
+      "noise_over_harmonics_db": 5.935,
+      "low_contrast_db": 24.224,
+      "goodbye": {
+        "vowel_db": -26.5,
+        "spike_db": -27.3,
+        "decay_db": -42.09,
+        "peak_40": 1.351,
+        "peak_80": 1.275,
+        "old_window_40": 0.122
+      }
+    },
+    "C+": {
+      "high_frames": 1204,
+      "steady_frames": 562,
+      "harmonic_delta_db": -0.003,
+      "noise_delta_db": 0.0,
+      "noise_over_harmonics_db": 5.938,
+      "low_contrast_db": 24.224,
+      "goodbye": {
+        "vowel_db": -26.55,
+        "spike_db": -32.62,
+        "decay_db": -42.09,
+        "peak_40": 0.713,
+        "peak_80": 0.886,
+        "old_window_40": 0.123
+      }
+    },
+    "D": {
+      "high_frames": 1204,
+      "steady_frames": 562,
+      "harmonic_delta_db": 0.0,
+      "noise_delta_db": 0.0,
+      "noise_over_harmonics_db": 5.935,
+      "low_contrast_db": 24.224,
+      "goodbye": {
+        "vowel_db": -27.31,
+        "spike_db": -34.93,
+        "decay_db": -42.03,
+        "peak_40": 0.345,
+        "peak_80": 0.493,
+        "old_window_40": 0.056
+      }
+    },
+    "D+": {
+      "high_frames": 1204,
+      "steady_frames": 562,
+      "harmonic_delta_db": -0.003,
+      "noise_delta_db": 0.0,
+      "noise_over_harmonics_db": 5.938,
+      "low_contrast_db": 24.224,
+      "goodbye": {
+        "vowel_db": -27.36,
+        "spike_db": -34.94,
+        "decay_db": -42.03,
+        "peak_40": 0.333,
+        "peak_80": 0.493,
+        "old_window_40": 0.056
+      }
+    }
+  },
+  "repeats": [
+    {
+      "C+": {
+        "vowel_db": -26.55,
+        "spike_db": -32.62,
+        "decay_db": -42.09,
+        "peak_40": 0.713,
+        "peak_80": 0.886,
+        "old_window_40": 0.123
+      },
+      "D": {
+        "vowel_db": -27.31,
+        "spike_db": -34.93,
+        "decay_db": -42.03,
+        "peak_40": 0.345,
+        "peak_80": 0.493,
+        "old_window_40": 0.056
+      },
+      "D+": {
+        "vowel_db": -27.36,
+        "spike_db": -34.94,
+        "decay_db": -42.03,
+        "peak_40": 0.333,
+        "peak_80": 0.493,
+        "old_window_40": 0.056
+      }
+    },
+    {
+      "C+": {
+        "vowel_db": -26.38,
+        "spike_db": -32.54,
+        "decay_db": -41.46,
+        "peak_40": 0.833,
+        "peak_80": 0.487,
+        "old_window_40": 0.058
+      },
+      "D": {
+        "vowel_db": -27.08,
+        "spike_db": -35.15,
+        "decay_db": -41.41,
+        "peak_40": 0.194,
+        "peak_80": 0.232,
+        "old_window_40": 0.071
+      },
+      "D+": {
+        "vowel_db": -27.12,
+        "spike_db": -35.16,
+        "decay_db": -41.41,
+        "peak_40": 0.184,
+        "peak_80": 0.232,
+        "old_window_40": 0.071
+      }
+    },
+    {
+      "C+": {
+        "vowel_db": -26.43,
+        "spike_db": -32.19,
+        "decay_db": -42.35,
+        "peak_40": 0.997,
+        "peak_80": 0.712,
+        "old_window_40": 0.419
+      },
+      "D": {
+        "vowel_db": -27.18,
+        "spike_db": -35.23,
+        "decay_db": -42.29,
+        "peak_40": 0.327,
+        "peak_80": 0.426,
+        "old_window_40": 0.362
+      },
+      "D+": {
+        "vowel_db": -27.22,
+        "spike_db": -35.24,
+        "decay_db": -42.29,
+        "peak_40": 0.327,
+        "peak_80": 0.421,
+        "old_window_40": 0.362
+      }
+    },
+    {
+      "C+": {
+        "vowel_db": -26.59,
+        "spike_db": -32.92,
+        "decay_db": -41.41,
+        "peak_40": 0.699,
+        "peak_80": 0.571,
+        "old_window_40": 0.505
+      },
+      "D": {
+        "vowel_db": -27.25,
+        "spike_db": -35.11,
+        "decay_db": -41.63,
+        "peak_40": 0.395,
+        "peak_80": 0.225,
+        "old_window_40": 0.365
+      },
+      "D+": {
+        "vowel_db": -27.29,
+        "spike_db": -35.12,
+        "decay_db": -41.63,
+        "peak_40": 0.395,
+        "peak_80": 0.226,
+        "old_window_40": 0.365
+      }
+    },
+    {
+      "C+": {
+        "vowel_db": -26.58,
+        "spike_db": -33.14,
+        "decay_db": -41.11,
+        "peak_40": 0.947,
+        "peak_80": 0.811,
+        "old_window_40": 0.724
+      },
+      "D": {
+        "vowel_db": -27.33,
+        "spike_db": -36.36,
+        "decay_db": -41.22,
+        "peak_40": 0.666,
+        "peak_80": 0.506,
+        "old_window_40": 0.636
+      },
+      "D+": {
+        "vowel_db": -27.37,
+        "spike_db": -36.38,
+        "decay_db": -41.22,
+        "peak_40": 0.666,
+        "peak_80": 0.506,
+        "old_window_40": 0.636
+      }
+    },
+    {
+      "C+": {
+        "vowel_db": -26.41,
+        "spike_db": -32.82,
+        "decay_db": -41.26,
+        "peak_40": 0.926,
+        "peak_80": 0.784,
+        "old_window_40": 0.487
+      },
+      "D": {
+        "vowel_db": -27.11,
+        "spike_db": -35.51,
+        "decay_db": -41.28,
+        "peak_40": 0.391,
+        "peak_80": 0.573,
+        "old_window_40": 0.357
+      },
+      "D+": {
+        "vowel_db": -27.15,
+        "spike_db": -35.53,
+        "decay_db": -41.28,
+        "peak_40": 0.391,
+        "peak_80": 0.573,
+        "old_window_40": 0.357
+      }
+    },
+    {
+      "C+": {
+        "vowel_db": -26.7,
+        "spike_db": -32.57,
+        "decay_db": -41.84,
+        "peak_40": 0.741,
+        "peak_80": 0.522,
+        "old_window_40": 0.123
+      },
+      "D": {
+        "vowel_db": -27.42,
+        "spike_db": -35.7,
+        "decay_db": -41.81,
+        "peak_40": 0.289,
+        "peak_80": 0.344,
+        "old_window_40": 0.125
+      },
+      "D+": {
+        "vowel_db": -27.46,
+        "spike_db": -35.71,
+        "decay_db": -41.81,
+        "peak_40": 0.28,
+        "peak_80": 0.337,
+        "old_window_40": 0.125
+      }
+    },
+    {
+      "C+": {
+        "vowel_db": -26.71,
+        "spike_db": -32.64,
+        "decay_db": -41.28,
+        "peak_40": 0.981,
+        "peak_80": 0.587,
+        "old_window_40": 0.279
+      },
+      "D": {
+        "vowel_db": -27.39,
+        "spike_db": -35.46,
+        "decay_db": -41.2,
+        "peak_40": 0.309,
+        "peak_80": 0.426,
+        "old_window_40": 0.25
+      },
+      "D+": {
+        "vowel_db": -27.43,
+        "spike_db": -35.47,
+        "decay_db": -41.2,
+        "peak_40": 0.309,
+        "peak_80": 0.418,
+        "old_window_40": 0.25
+      }
+    }
+  ],
+  "atlas": {
+    "n": 90,
+    "max_total_change_db": 0.00276,
+    "median_difference_db_relative_to_C": -59.518,
+    "files_over_2_db": 0,
+    "frames_over_2_db": 0,
+    "largest": {
+      "id": "atlas_001",
+      "time_s": 5.9,
+      "delta_db": 1.342,
+      "second_take_start_s": 7.0
+    }
+  },
+  "heldout": {
+    "n": 200,
+    "max_total_change_db": 0.00909,
+    "median_difference_db_relative_to_C": -49.077,
+    "files_over_2_db": 69,
+    "frames_over_2_db": 103,
+    "largest": {
+      "id": "held_166",
+      "time_s": 5.0375,
+      "delta_db": 7.542,
+      "second_take_start_s": 6.125
+    }
+  }
+}
