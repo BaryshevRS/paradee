@@ -57,13 +57,25 @@ class WindowTest(unittest.TestCase):
 
 @unittest.skipUnless(MODEL.is_file() and CONFIG.is_file(), "Local Paradee 1.3 INT8 weights required")
 class PauseRepairTest(unittest.TestCase):
-    def test_default_matches_accepted_d_plus_in_one_pass(self):
+    def test_default_matches_accepted_variant_a(self):
+        from paradee._phrase import A_SEED
+
+        text = ("So you enjoy games like that. What do you like most about it — the story, "
+                "the driving, or just messing around in the city?")
+        ort.set_seed(A_SEED)
+        tts = Paradee(model_path=MODEL, config_path=CONFIG)
+        audio = tts(text)
+        self.assertEqual(len(audio), 180000)
+        self.assertEqual(wav_sha256(audio),
+                         "2422c04369f0f3852de2121d664f7b91b4972698bfb538f68b9df8ba2282970e")
+
+    def test_default_paragraph_in_one_pass(self):
         from unittest.mock import patch
-        from paradee._smoothing import D_PLUS_SEED
+        from paradee._phrase import A_SEED
 
         phones = json.loads(PARAGRAPH.read_text(encoding="utf-8"))["phonemes"]
         original, timing = engine(smooth_releases=False)._run(phones, 1., "af_heart")
-        ort.set_seed(D_PLUS_SEED)
+        ort.set_seed(A_SEED)
         tts = Paradee(model_path=MODEL, config_path=CONFIG)
         infer = tts.session.run
         outputs = []
@@ -78,7 +90,7 @@ class PauseRepairTest(unittest.TestCase):
             np.testing.assert_array_equal(audio, outputs[0][0][0])
         np.testing.assert_array_equal(timing, frames)
         self.assertEqual(wav_sha256(audio),
-                         "b15822d1c4f635456324d52c5f897af46bd40a449cbdb9048cae40f2436cc205")
+                         "ed56bf74f7b3e8b0b2a69346b1873070160acfa1adce6a6806899136d650d570")
         self.assertEqual(audio.shape, original.shape)
         self.assertTrue(np.all(np.isfinite(audio)))
         word = slice(round(5.45*SAMPLE_RATE), round(5.59*SAMPLE_RATE))
@@ -99,10 +111,10 @@ class PauseRepairTest(unittest.TestCase):
         ratio = np.mean(audio[tail] ** 2) / np.mean(original[tail] ** 2)
         self.assertLess(abs(10 * np.log10(ratio)), 3.0)
 
-    def test_d_plus_controls_the_last_pulse_without_cutting_the_decay(self):
-        from paradee._smoothing import D_PLUS_SEED
+    def test_variant_a_controls_the_last_pulse_without_cutting_the_decay(self):
+        from paradee._phrase import A_SEED
 
-        ort.set_seed(D_PLUS_SEED)
+        ort.set_seed(A_SEED)
         tts = Paradee(model_path=MODEL, config_path=CONFIG)
         text = json.loads(PARAGRAPH.read_text(encoding="utf-8"))["text"]
         audio = tts(text)
@@ -113,7 +125,7 @@ class PauseRepairTest(unittest.TestCase):
             return 10 * np.log10(np.mean(segment ** 2))
 
         self.assertLess(level(15.3125, 15.325), -34.)
-        self.assertAlmostEqual(level(15.3375, 15.4375), -42.03, delta=.2)
+        self.assertAlmostEqual(level(15.3375, 15.4375), -42.27, delta=.2)
 
     def test_default_selects_the_graph_per_request(self):
         phones = "sˈA ɪt bˈæk tə mˌi, ðˈɛn sˈA ɡˌʊdbˈI."

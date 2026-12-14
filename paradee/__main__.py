@@ -16,7 +16,7 @@ def main():
     ap.add_argument("--g2p", default="paradee", choices=["paradee", "espeak"], help="phonemes from Paradee's own G2P (default) or from eSpeak NG (needs paradee[espeak])")
     releases = ap.add_mutually_exclusive_group()
     releases.add_argument("--smooth-releases", action=argparse.BooleanOptionalAction,
-                          help="apply D+ in ONNX (default for 1.3 INT8, af_heart, speed 1.0)")
+                          help="apply variant A in ONNX (default for 1.3 INT8, af_heart, speed 1.0)")
     releases.add_argument("--repair-pauses", action="store_true",
                           help="resynthesize releases before pauses (1.3 INT8, af_heart, speed 1.0)")
     ap.add_argument("--model-dir", type=Path, help="directory with config.json and the local ONNX file")
@@ -33,8 +33,8 @@ def main():
                  "model_path": a.model_dir / ("paradee.onnx" if a.fp32 else "paradee_int8.onnx")}
     if processing:
         import onnxruntime as ort
-        from ._smoothing import D_PLUS_SEED
-        ort.set_seed(42 if a.repair_pauses else D_PLUS_SEED)
+        from ._phrase import A_SEED
+        ort.set_seed(42 if a.repair_pauses else A_SEED)
     tts = Paradee(version=a.model_version, quantized=not a.fp32, g2p=a.g2p,
                   repair_pauses=a.repair_pauses, smooth_releases=a.smooth_releases, **local)
     audio = tts(text, speed=a.speed, voice=a.voice)

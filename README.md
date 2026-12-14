@@ -65,14 +65,17 @@ previous release with the four English voices, and `Paradee(version="1.1")` and
 
 ### Smoother releases before pauses
 
-This checkout uses D+ smoothing by default for the original Paradee 1.3 INT8
-model with `af_heart` at speed 1.0. The filter suppresses 40 Hz pulsation before
-the vocoder and stays active through a fading vowel for up to 125 ms after pitch
-drops. When pitch drops just before a fricative, as in "says", the graph
-can also extend smoothing through the transition and reduce 80 Hz modulation
-on the preceding vowel. D+ stabilizes oscillator phase during steep final
-pitch drops and limits excess power in the harmonic source. Each chunk takes one ONNX call and retains the full
-waveform and pauses.
+This checkout uses variant A by default for the original Paradee 1.3 INT8
+model with `af_heart` at speed 1.0. It extends D+ to pauses within a sentence.
+The model uses its loudness prediction to group speech between pauses.
+Both normalization layers in the first pitch block compute statistics within
+each group. This can change the intonation of a long sentence.
+
+The graph reduces 40 Hz pulsation before the vocoder, smooths 80 Hz
+modulation in the harmonic and noise filters near releases, and limits
+excess power in the harmonic source. Local oscillator phase corrections
+end during unvoiced gaps. Each chunk takes one ONNX call and retains the
+full waveform, phoneme durations and pauses.
 Other voices and speeds use the original graph. The model file stays unchanged.
 
 ```bash
